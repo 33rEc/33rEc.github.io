@@ -1,5 +1,5 @@
 // CAPA DE DATOS. Es lo único que sabe de dónde vienen los datos.
-// Sin claves de Supabase → usa src/data/projects.seed.json. Con claves → Supabase (REST/GoTrue/Storage vía fetch, sin SDK).
+// Portafolio público → src/data/projects.seed.json. Supabase (REST/GoTrue/Storage vía fetch, sin SDK) → formulario de contacto, panel interno y /admin.
 import seed from '../data/projects.seed.json';
 import { site } from '../config/site.js';
 
@@ -24,16 +24,11 @@ async function rest(path, { method = 'GET', body, token, headers = {}, raw = fal
 const byOrder = (a, b) => (a.sort_order ?? 999) - (b.sort_order ?? 999);
 const visible = (p) => p.published && p.status !== 'oculto';
 
-/** @param {{drafts?: boolean}} opts drafts=true incluye borradores (solo vista previa del dueño con ?preview=1) */
+/** Portafolio PÚBLICO: solo los proyectos que 33r publica con enlace y captura (src/data/projects.seed.json).
+ *  No depende de Supabase: lo que se ve en la landing lo decide este archivo. La vista completa de clientes y
+ *  proyectos (también los que no se publican) vive en el panel interno /admin/control/.
+ *  @param {{drafts?: boolean}} opts drafts=true incluye borradores (vista previa del dueño con ?preview=1) */
 export async function getProjects({ drafts = false } = {}) {
-  if (isLive()) {
-    try {
-      const rows = await rest('/rest/v1/projects?select=*&order=sort_order.asc', { token: await token() });
-      const out = Array.isArray(rows) ? rows.filter((p) => drafts || visible(p)).sort(byOrder) : [];
-      if (out.length) return out;
-    } catch (e) { console.warn('[data] Sin portafolio en Supabase; uso los proyectos incluidos en la web.', e); }
-    // Red de seguridad: la base conectada puede no tener la tabla `projects` (el panel usa tablas `ctl_*`) o estar vacía.
-  }
   return seed.filter((p) => drafts || visible(p)).sort(byOrder);
 }
 export async function getProject(slug, { drafts = true } = {}) {
