@@ -27,8 +27,12 @@ const visible = (p) => p.published && p.status !== 'oculto';
 /** @param {{drafts?: boolean}} opts drafts=true incluye borradores (solo vista previa del dueño con ?preview=1) */
 export async function getProjects({ drafts = false } = {}) {
   if (isLive()) {
-    const rows = await rest('/rest/v1/projects?select=*&order=sort_order.asc', { token: await token() });
-    return rows.filter((p) => drafts || visible(p)).sort(byOrder);
+    try {
+      const rows = await rest('/rest/v1/projects?select=*&order=sort_order.asc', { token: await token() });
+      const out = Array.isArray(rows) ? rows.filter((p) => drafts || visible(p)).sort(byOrder) : [];
+      if (out.length) return out;
+    } catch (e) { console.warn('[data] Sin portafolio en Supabase; uso los proyectos incluidos en la web.', e); }
+    // Red de seguridad: la base conectada puede no tener la tabla `projects` (el panel usa tablas `ctl_*`) o estar vacía.
   }
   return seed.filter((p) => drafts || visible(p)).sort(byOrder);
 }
