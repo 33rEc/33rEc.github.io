@@ -4,9 +4,9 @@ export const site = {
   name: '33r',
   year: new Date().getFullYear(),
   contact: {
-    whatsapp: '',    // solo dígitos con país, ej. 593999999999
-    email: '',       // ej. hola@tudominio.com
-    instagram: '',   // URL completa
+    whatsapp: '593998000495',    // solo dígitos con país
+    email: '33rsas@gmail.com',
+    instagram: 'https://www.instagram.com/33rsas/',   // URL completa
     linkedin: '',    // URL completa
   },
   founders: [

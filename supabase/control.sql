@@ -161,3 +161,27 @@ create index if not exists ctl_content_client on ctl_content(client_id, publish_
 alter table ctl_content enable row level security;
 drop policy if exists "solo admin" on ctl_content;
 create policy "solo admin" on ctl_content for all using (ctl_is_admin()) with check (ctl_is_admin());
+
+-- ===== SOLICITUDES DE DEMO (formulario público de la web) =====
+-- Cualquiera puede ENVIAR una solicitud (anon: solo insertar); solo los admins la leen, editan o borran.
+create table if not exists ctl_leads (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  name text not null check (char_length(name) between 1 and 120),
+  business text not null check (char_length(business) between 1 and 160),
+  link text check (link is null or char_length(link) <= 300),
+  goal text not null check (char_length(goal) <= 80),
+  country text not null check (char_length(country) <= 60),
+  whatsapp text not null check (char_length(whatsapp) between 5 and 30),
+  lang text not null default 'es' check (char_length(lang) <= 5),
+  source text not null default 'web' check (char_length(source) <= 60),
+  status text not null default 'nuevo' check (status in ('nuevo','contactado','demo_enviada','descartado')),
+  notes text
+);
+create index if not exists ctl_leads_created on ctl_leads(created_at desc);
+alter table ctl_leads enable row level security;
+drop policy if exists "publico envia solicitud" on ctl_leads;
+create policy "publico envia solicitud" on ctl_leads for insert to anon, authenticated with check (status = 'nuevo' and notes is null);
+drop policy if exists "admin gestiona solicitudes" on ctl_leads;
+create policy "admin gestiona solicitudes" on ctl_leads for all using (ctl_is_admin()) with check (ctl_is_admin());
+grant insert on ctl_leads to anon;

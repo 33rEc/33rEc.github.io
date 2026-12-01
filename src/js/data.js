@@ -46,7 +46,7 @@ export async function createLead(lead) {
     country: lead.country, whatsapp: lead.whatsapp, lang: lead.lang || 'es', source: lead.source || 'web',
   };
   if (!isLive()) throw new Error('not-configured');
-  await rest('/rest/v1/leads', { method: 'POST', body: row, headers: { Prefer: 'return=minimal' } });
+  await rest('/rest/v1/ctl_leads', { method: 'POST', body: row, headers: { Prefer: 'return=minimal' } });
   return true;
 }
 
@@ -80,8 +80,8 @@ export async function saveProject(p) {
   return rest('/rest/v1/projects', { method: 'POST', body: rest_, token: t, headers: { Prefer: 'return=representation' } });
 }
 export async function deleteProject(id) { return rest(`/rest/v1/projects?id=eq.${id}`, { method: 'DELETE', token: await authed() }); }
-export async function listLeads() { return rest('/rest/v1/leads?select=*&order=created_at.desc', { token: await authed() }); }
-export async function updateLead(id, patch) { return rest(`/rest/v1/leads?id=eq.${id}`, { method: 'PATCH', body: patch, token: await authed() }); }
+export async function listLeads() { return rest('/rest/v1/ctl_leads?select=*&order=created_at.desc', { token: await authed() }); }
+export async function updateLead(id, patch) { return rest(`/rest/v1/ctl_leads?id=eq.${id}`, { method: 'PATCH', body: patch, token: await authed() }); }
 
 /** Sube un archivo al bucket público `project-media` y devuelve su URL pública. */
 export async function uploadMedia(file, folder = 'misc') {

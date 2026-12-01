@@ -7,7 +7,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const app = document.getElementById('app'), store = makeStore();
 let db = null, S = null, view = (location.hash || '#resumen').slice(1), msg = '';
-const F = { clientes: { q: '', status: '', country: '' }, proyectos: { q: '', status: '', country: '' }, finanzas: { tab: 'income', month: '' }, prospectos: { week: '', status: '', country: '', q: '' }, contenido: { client: '', month: localDate().slice(0, 7), status: '', q: '' } };
+const F = { clientes: { q: '', status: '', country: '' }, proyectos: { q: '', status: '', country: '' }, finanzas: { tab: 'income', month: '' }, prospectos: { week: '', status: '', country: '', q: '' }, contenido: { client: '', month: localDate().slice(0, 7), status: '', q: '' }, solicitudes: { status: '', q: '' } };
 const DAILY_GOAL = 5;
 const DAY = 864e5, sundayOf = (d) => { const x = new Date(`${d}T12:00:00`); x.setDate(x.getDate() - x.getDay()); return localDate(x); }, addDays = (d, n) => { const x = new Date(`${d}T12:00:00`); x.setDate(x.getDate() + n); return localDate(x); }, WEEK_GOAL = 25;
 
@@ -15,6 +15,7 @@ const L = {
   pstat: [['nuevo', 'Nuevo'], ['demo_lista', 'Demo lista'], ['contactado', 'Contactado'], ['respondio', 'Respondió'], ['propuesta', 'Propuesta enviada'], ['reunion', 'Reunión'], ['ganado', 'Ganado'], ['descartado', 'Descartado']],
   cchan: [['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['facebook', 'Facebook'], ['linkedin', 'LinkedIn'], ['whatsapp', 'WhatsApp'], ['otro', 'Otro']],
   cformat: [['post', 'Post'], ['carrusel', 'Carrusel'], ['reel', 'Reel'], ['historia', 'Historia'], ['otro', 'Otro']],
+  lstat: [['nuevo', 'Nueva'], ['contactado', 'Contactada'], ['demo_enviada', 'Demo enviada'], ['descartado', 'Descartada']],
   cstat: [['idea', 'Idea'], ['aprobado', 'Aprobado'], ['publicado', 'Publicado'], ['descartado', 'Descartado']],
   channel: [['instagram', 'Instagram'], ['whatsapp', 'WhatsApp'], ['email', 'Correo'], ['linkedin', 'LinkedIn'], ['web', 'Formulario web'], ['otro', 'Otro']],
   cstatus: [['activo', 'Activo'], ['pausado', 'Pausado'], ['perdido', 'Perdido']],
@@ -39,6 +40,9 @@ const SCHEMA = {
     { k: 'industry', label: 'Rubro', type: 'select', o: opts(L.industry) }, { k: 'score', label: 'Puntaje de ajuste (0-100)', type: 'int' }, { k: 'channel', label: 'Canal de contacto', type: 'select', o: opts(L.channel) }, { k: 'contact', label: 'Contacto / usuario' },
     { k: 'evidence_url', label: 'Enlace de evidencia', type: 'url' }, { k: 'status', label: 'Estado', type: 'select', o: opts(L.pstat), def: 'nuevo' }, { k: 'why', label: 'Por qué encaja', type: 'textarea', wide: 1 }, { k: 'offer', label: 'Qué ofrecerle', wide: 1 },
     { k: 'pain', label: 'Dolor detectado', type: 'textarea', wide: 1 }, { k: 'demo_url', label: 'Enlace de la demo', type: 'url', wide: 1 }, { k: 'first_message', label: 'Primer mensaje', type: 'textarea', wide: 1 }, { k: 'followups', label: 'Seguimientos (día 2, 5 y 9)', type: 'textarea', wide: 1 }, { k: 'contacted_on', label: 'Enviado el', type: 'date' }, { k: 'next_action', label: 'Próxima acción' }, { k: 'next_on', label: 'Para cuándo', type: 'date' }, { k: 'notes', label: 'Notas', type: 'textarea', wide: 1 }] },
+  leads: { title: 'Solicitud de demo', fields: [
+    { k: 'name', label: 'Nombre', req: 1 }, { k: 'business', label: 'Negocio', req: 1 }, { k: 'whatsapp', label: 'WhatsApp', req: 1 }, { k: 'country', label: 'País', req: 1, list: COUNTRIES },
+    { k: 'goal', label: 'Objetivo', req: 1 }, { k: 'link', label: 'Enlace (Instagram o web)', type: 'url' }, { k: 'status', label: 'Estado', type: 'select', o: opts(L.lstat), def: 'nuevo' }, { k: 'notes', label: 'Notas internas', type: 'textarea', wide: 1 }] },
   content: { title: 'Pieza de contenido', fields: [
     { k: 'publish_on', label: 'Fecha de publicación', type: 'date', req: 1, def: 'today' }, { k: 'client_id', label: 'Cliente', type: 'select', o: clientOpts }, { k: 'channel', label: 'Canal', type: 'select', o: opts(L.cchan) }, { k: 'format', label: 'Formato', type: 'select', o: opts(L.cformat) },
     { k: 'title', label: 'Idea / título', req: 1, wide: 1 }, { k: 'copy', label: 'Texto (copy)', type: 'textarea', wide: 1 }, { k: 'visual', label: 'Imagen o video (descripción)', type: 'textarea', wide: 1 }, { k: 'hashtags', label: 'Hashtags' },
@@ -69,7 +73,7 @@ const SCHEMA = {
 // ---------- utilidades de interfaz ----------
 const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? esc(u) : '');
 const pill = (t, tone = '') => `<span class="pill ${tone}">${esc(t)}</span>`;
-const stTone = (s) => ({ ganado: 'ok', publicado: 'ok', aprobado: 'warn', idea: 'info', demo_lista: 'info', nuevo: 'info', contactado: 'info', respondio: 'warn', propuesta: 'warn', reunion: 'warn', descartado: 'mute', activo: 'ok', en_vivo: 'ok', cobrado: 'ok', prospecto: 'info', demo: 'info', en_desarrollo: 'info', pendiente: 'warn', pausado: 'warn', perdido: 'bad', cerrado: 'mute' }[s] || '');
+const stTone = (s) => ({ demo_enviada: 'ok', ganado: 'ok', publicado: 'ok', aprobado: 'warn', idea: 'info', demo_lista: 'info', nuevo: 'info', contactado: 'info', respondio: 'warn', propuesta: 'warn', reunion: 'warn', descartado: 'mute', activo: 'ok', en_vivo: 'ok', cobrado: 'ok', prospecto: 'info', demo: 'info', en_desarrollo: 'info', pendiente: 'warn', pausado: 'warn', perdido: 'bad', cerrado: 'mute' }[s] || '');
 const money = (c) => `<span class="n ${c < 0 ? 'neg' : ''}">${fmt(c)}</span>`;
 const empty = (t, cta = '') => `<div class="empty"><p>${esc(t)}</p>${cta}</div>`;
 const table = (cols, rows) => `<div class="tbl"><table><thead><tr>${cols.map((c) => `<th class="${c.r ? 'r' : ''}">${esc(c.h)}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${cols.map((c) => `<td class="${c.r ? 'r' : ''}">${c.f(r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
@@ -168,6 +172,24 @@ function vContenido() {
   : empty(db.content.length ? 'Ninguna pieza coincide con ese filtro.' : 'Aún no hay contenido. Elige un cliente, copia el pedido para Lucho y pega su calendario.', `<button class="btn primary" data-new="content">+ Pieza</button>`)}`;
 }
 
+const waDigits = (w, country) => { let d = String(w || '').replace(/\D/g, ''); if (d.startsWith('00')) d = d.slice(2); if (country === 'Ecuador' && d.length === 10 && d.startsWith('0')) d = `593${d.slice(1)}`; return d; };
+const waMsg = (l) => ({ en: `Hi ${l.name}, this is 33r. We got your free demo request for ${l.business}. Can I ask you two quick questions to build it?`, ja: `${l.name}様、33rです。${l.business}の無料デモのご依頼ありがとうございます。制作のために2つだけ質問させてください。` }[l.lang] || `Hola ${l.name}, soy de 33r. Vi tu solicitud de demo gratis para ${l.business}. ¿Te hago dos preguntas rápidas para armarla?`);
+function vSolicitudes() {
+  const f = F.solicitudes, q = f.q.toLowerCase(), today = localDate();
+  const rows = db.leads.filter((l) => (!f.status || l.status === f.status) && (!q || `${l.name} ${l.business} ${l.country}`.toLowerCase().includes(q)));
+  const n = (st) => db.leads.filter((l) => l.status === st).length;
+  return `${db.__noLeads ? `<p class="banner err" role="alert">Falta crear la tabla de solicitudes en Supabase: ejecuta el bloque «SOLICITUDES DE DEMO» de supabase/control.sql. Hasta entonces el formulario de la web no guarda nada.</p>` : ''}<div class="kpis">${card('Solicitudes', db.leads.length, 'Del formulario de la web')}${card('Nuevas', n('nuevo'), 'Sin contestar', n('nuevo') ? 'bad' : '')}${card('Contactadas', n('contactado'), 'Falta enviarles la demo')}${card('Demo enviada', n('demo_enviada'), `${n('descartado')} descartadas`)}</div>
+  <p class="note">Aquí llegan las personas que piden su demo gratis en la web. Contéstales por WhatsApp, y cuando una avance puedes <b>pasarla a Prospectos</b> para seguirla con el resto.</p>
+  <div class="bar2"><input id="q" type="search" placeholder="Buscar solicitud…" value="${esc(f.q)}" aria-label="Buscar"><select data-f="status" aria-label="Estado">${options(L.lstat, f.status, 'Todos los estados')}</select></div>
+  ${rows.length ? table([{ h: 'Fecha', f: (l) => `${esc(String(l.created_at || '').slice(0, 10))}<br><small class="muted">${esc(String(l.created_at || '').slice(11, 16))}</small>` },
+    { h: 'Quién', f: (l) => `<b>${esc(l.name)}</b><br><small class="muted">${esc(l.business)}${safeUrl(l.link) ? ` · <a href="${safeUrl(l.link)}" target="_blank" rel="noopener">enlace ↗</a>` : ''}</small>` },
+    { h: 'Objetivo', f: (l) => esc(l.goal) }, { h: 'País', f: (l) => esc(l.country) },
+    { h: 'WhatsApp', f: (l) => `<a class="btn sm primary" href="https://wa.me/${waDigits(l.whatsapp, l.country)}?text=${encodeURIComponent(waMsg(l))}" target="_blank" rel="noopener">Escribir ↗</a><br><small class="muted">${esc(l.whatsapp)}</small>` },
+    { h: 'Estado', f: (l) => `<select class="stsel" data-lst="${l.id}" aria-label="Estado de ${esc(l.name)}">${options(L.lstat, l.status)}</select>` },
+    { h: '', f: (l) => `<div class="acts"><button class="btn sm" data-l2p="${l.id}">→ Prospectos</button>${actions('leads', l.id)}</div>` }], rows)
+  : empty(db.leads.length ? 'Ninguna solicitud coincide con ese filtro.' : 'Aún no hay solicitudes. Aparecerán aquí cuando alguien pida su demo en la web.', '')}`;
+}
+
 function vPaises() {
   if (!S.byCountry.length) return empty('Aún no hay proyectos para agrupar por país.', `<button class="btn primary" data-new="projects">+ Nuevo proyecto</button>`);
   return `<div class="cards">${S.byCountry.map((c) => `<article class="panel country"><div class="ph"><h2>${esc(c.country)}</h2>${pill(`${c.live} en vivo`, c.live ? 'ok' : 'mute')}</div>
@@ -208,14 +230,14 @@ function vAjustes() {
   <p class="note">Descarga un respaldo cada semana. Los archivos contienen datos privados de clientes: guárdalos en un lugar seguro, nunca en el repositorio.</p></section></div>`;
 }
 
-const VIEWS = { resumen: ['Resumen', vResumen], clientes: ['Clientes', vClientes], proyectos: ['Proyectos', vProyectos], prospectos: ['Prospectos', vProspectos], contenido: ['Contenido', vContenido], paises: ['Países', vPaises], herramientas: ['Herramientas', vHerramientas], finanzas: ['Finanzas', vFinanzas], ajustes: ['Ajustes', vAjustes] };
+const VIEWS = { resumen: ['Resumen', vResumen], clientes: ['Clientes', vClientes], proyectos: ['Proyectos', vProyectos], prospectos: ['Prospectos', vProspectos], contenido: ['Contenido', vContenido], solicitudes: ['Solicitudes', vSolicitudes], paises: ['Países', vPaises], herramientas: ['Herramientas', vHerramientas], finanzas: ['Finanzas', vFinanzas], ajustes: ['Ajustes', vAjustes] };
 
 function shell() {
   if (!VIEWS[view]) view = 'resumen';
   app.innerHTML = `<header class="top"><div class="brand"><span class="tag tag--ecto">33r · privado</span><h1>Control</h1></div><div class="who">${store.live ? `<span class="muted">${esc(D.currentUser() || '')}</span><button class="btn sm" data-act="out">Salir</button>` : pill('Modo local', 'warn')}</div></header>
   ${store.live ? '' : `<p class="banner" role="note"><b>Modo local:</b> los datos viven solo en este navegador y nadie más los ve. Conecta Supabase para compartirlos entre Daniel y Juan.</p>`}
   ${msg ? `<p class="banner err" role="alert">${esc(msg)}</p>` : ''}
-  <nav class="tabs" aria-label="Secciones">${Object.entries(VIEWS).map(([k, [l]]) => `<a href="#${k}" ${k === view ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav>
+  <nav class="tabs" aria-label="Secciones">${Object.entries(VIEWS).map(([k, [l]]) => { const c = k === 'solicitudes' ? db.leads.filter((x) => x.status === 'nuevo').length : 0; return `<a href="#${k}" ${k === view ? 'aria-current="page"' : ''}>${l}${c ? ` (${c})` : ''}</a>`; }).join('')}</nav>
   <main id="content">${VIEWS[view][1]()}</main><dialog id="dlg"></dialog>`;
 }
 
@@ -309,15 +331,16 @@ function confirmBox(text) { return new Promise((res) => { const d = $('#dlg'); d
 
 // ---------- eventos ----------
 document.addEventListener('click', async (e) => {
-  const t = e.target.closest('[data-new],[data-edit],[data-del],[data-paid],[data-link],[data-tab],[data-act],[data-copy],[data-win],[data-sent],[data-ficha],[data-ccopy]'); if (!t || !db) return;
+  const t = e.target.closest('[data-new],[data-edit],[data-del],[data-paid],[data-link],[data-tab],[data-act],[data-copy],[data-win],[data-sent],[data-ficha],[data-ccopy],[data-l2p]'); if (!t || !db) return;
   try {
     if (t.dataset.new) return openForm(t.dataset.new);
     if (t.dataset.edit) { const [tb, id] = t.dataset.edit.split(':'); return openForm(tb, id); }
-    if (t.dataset.del) { const [tb, id] = t.dataset.del.split(':'); const r = db[tb].find((x) => x.id === id); if (await confirmBox(`¿Borrar «${r.name || r.concept || r.title}»?`)) { await store.remove(tb, id); await refresh(); toast('Borrado'); } return; }
+    if (t.dataset.del) { const [tb, id] = t.dataset.del.split(':'); const r = db[tb].find((x) => x.id === id); if (await confirmBox(`¿Borrar «${r.name || r.concept || r.title || r.business}»?`)) { await store.remove(tb, id); await refresh(); toast('Borrado'); } return; }
     if (t.dataset.paid) { const r = db.income.find((x) => x.id === t.dataset.paid); await store.save('income', { ...r, status: 'cobrado' }); await refresh(); return toast('Marcado como cobrado'); }
     if (t.dataset.link) { const [p, tl] = t.dataset.link.split('|'); const cur = db.project_tools.filter((l) => l.project_id === p).map((l) => l.tool_id); await store.setLinks(p, cur.includes(tl) ? cur.filter((x) => x !== tl) : [...cur, tl]); return refresh(); }
     if (t.dataset.tab) { F.finanzas.tab = t.dataset.tab; F.finanzas.month = ''; return render(); }
     if (t.dataset.copy) { const r = db.prospects.find((x) => x.id === t.dataset.copy); return copyText(r.first_message, 'Mensaje copiado'); }
+    if (t.dataset.l2p) { const l = db.leads.find((x) => x.id === t.dataset.l2p); await store.save('prospects', { id: newId(), week: sundayOf(localDate()), name: l.business, country: l.country, city: '', industry: 'otro', score: 80, channel: 'whatsapp', contact: l.whatsapp, evidence_url: /^https?:\/\//i.test(l.link || '') ? l.link : '', why: `Pidió su demo en la web (${l.goal}). Contacto: ${l.name}.`, offer: '', first_message: waMsg(l), status: 'nuevo', next_action: 'Contestar su solicitud', next_on: localDate(), client_id: null, notes: '' }); await store.save('leads', { ...l, status: l.status === 'nuevo' ? 'contactado' : l.status }); await refresh(); return toast('Pasada a Prospectos (semana actual)'); }
     if (t.dataset.sent) { const r = db.prospects.find((x) => x.id === t.dataset.sent); await store.save('prospects', markSent(r)); await refresh(); return toast('Marcado como enviado · seguimiento en 2 días'); }
     if (t.dataset.ccopy) { const r = db.content.find((x) => x.id === t.dataset.ccopy); return copyText([r.copy, r.hashtags].filter(Boolean).join('\n\n'), 'Texto copiado'); }
     if (t.dataset.ficha) { const [w, id] = t.dataset.ficha.split(':'), r = db.prospects.find((x) => x.id === id); return copyText(w === 'b' ? fichaBuscapin(r) : fichaRedactin(r), w === 'b' ? 'Ficha copiada: pégala en Buscapin con las capturas' : 'Ficha copiada: pégala en Redactín'); }
@@ -340,6 +363,7 @@ document.addEventListener('click', async (e) => {
 });
 document.addEventListener('change', async (e) => {
   const cs = e.target.closest('[data-cst]'); if (cs) { try { const r = db.content.find((x) => x.id === cs.dataset.cst); await store.save('content', { ...r, status: cs.value }); await refresh(); } catch (x) { msg = fail(x); render(); } return; }
+  const ls = e.target.closest('[data-lst]'); if (ls) { try { const r = db.leads.find((x) => x.id === ls.dataset.lst); await store.save('leads', { ...r, status: ls.value }); await refresh(); } catch (x) { msg = fail(x); render(); } return; }
   const ps = e.target.closest('[data-pst]'); if (ps) { try { const r = db.prospects.find((x) => x.id === ps.dataset.pst); await store.save('prospects', ps.value === 'contactado' && !r.contacted_on ? markSent(r) : { ...r, status: ps.value }); await refresh(); } catch (x) { msg = fail(x); render(); } return; }
   const fl = e.target.closest('[data-f]'); if (fl) { F[view][fl.dataset.f] = fl.value; return render(); }
   if (e.target.matches('[data-fm]')) { F.finanzas.month = e.target.value; return render(); }

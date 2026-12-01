@@ -5,11 +5,11 @@
 import * as D from '../../js/data.js';
 import seed from '../../data/projects.seed.json';
 
-export const TABLES = ['clients', 'projects', 'tools', 'project_tools', 'income', 'costs', 'prospects', 'content'];
+export const TABLES = ['clients', 'projects', 'tools', 'project_tools', 'income', 'costs', 'prospects', 'content', 'leads'];
 const LOCAL_KEY = '33r_control_v1';
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = (Math.random() * 16) | 0; return (c === 'x' ? r : (r & 3) | 8).toString(16); }));
 const empty = () => Object.fromEntries(TABLES.map((t) => [t, []]));
-const ORDER = { clients: 'created_at.asc', projects: 'created_at.asc', tools: 'created_at.asc', income: 'date.desc', prospects: 'week.desc', content: 'publish_on.asc', costs: 'date.desc', project_tools: 'project_id.asc' };
+const ORDER = { clients: 'created_at.asc', projects: 'created_at.asc', tools: 'created_at.asc', income: 'date.desc', prospects: 'week.desc', content: 'publish_on.asc', leads: 'created_at.desc', costs: 'date.desc', project_tools: 'project_id.asc' };
 
 /** Semilla local: SOLO lo que ya es público en https://33rec.github.io (proyectos publicados). Sin precios ni costos. */
 function seedLocal() {
@@ -46,7 +46,7 @@ function remote() {
   const unwrap = (r) => (Array.isArray(r) ? r[0] : r);
   const api = {
     live: true,
-    async load() { const out = {}; await Promise.all(TABLES.map(async (t) => { out[t] = await D.dbList(T(t), ORDER[t]); })); return out; },
+    async load() { const out = {}; await Promise.all(TABLES.map(async (t) => { try { out[t] = await D.dbList(T(t), ORDER[t]); } catch (e) { if (t === 'leads' && /does not exist|Could not find|404/i.test(String(e.message))) { out[t] = []; out.__noLeads = true; } else throw e; } })); return out; },
     async save(table, row) { const r = { ...row }; delete r.created_at; return unwrap(await D.dbUpsert(T(table), r, table === 'project_tools' ? 'project_id,tool_id' : '')); },
     async remove(table, id) { await D.dbDelete(T(table), `id=eq.${id}`); },
     async setLinks(projectId, toolIds) { await D.dbDelete(T('project_tools'), `project_id=eq.${projectId}`); if (toolIds.length) await D.dbUpsert(T('project_tools'), toolIds.map((t) => ({ project_id: projectId, tool_id: t })), 'project_id,tool_id'); },

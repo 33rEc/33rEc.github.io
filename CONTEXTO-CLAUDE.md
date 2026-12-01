@@ -126,3 +126,6 @@ Ver la lista al final de la entrega: links y capturas de los proyectos, métrica
 - El panel es la fuente de verdad: pestaña **Prospectos** (cola «Para enviar hoy», botones «→ Buscapin» / «→ Redactín», «Pegar resultado de Buscapin / Redactín») y pestaña **Contenido** (tabla `ctl_content`; «Copiar pedido para Lucho» / «Pegar calendario de Lucho»). Cada agente devuelve UN bloque CSV con todos los campos entre comillas.
 - Ningún agente envía ni publica: una persona lo hace. Las demos se publican en `danigoyes95-web.github.io/demos/<slug>/`.
 - Migración de la v2: ejecutar de nuevo `supabase/control.sql` (la sección «AJUSTES v2» agrega columnas y `ctl_content`; es repetible).
+- **Contacto público (28-nov-2026):** WhatsApp 593998000495, correo 33rsas@gmail.com, Instagram instagram.com/33rsas (en `src/config/site.js`).
+- **Solicitudes de demo:** el formulario de la web guarda en `ctl_leads` (bloque «SOLICITUDES DE DEMO» de `supabase/control.sql`; anon solo inserta). Se ven en el panel → pestaña **Solicitudes** (WhatsApp directo, estado, «→ Prospectos»).
+- **Landing pública:** el portafolio sale solo de `src/data/projects.seed.json` (proyectos con enlace y captura), no de Supabase. El panel interno ve todo (botón «Cargar los proyectos de la web» en Ajustes).
