@@ -637,5 +637,83 @@
         "イベント向けフードトラックの見積もり"
       ]
     }
+  },
+  {
+    "industry": "entretenimiento",
+    "country": "Ecuador",
+    "city": "Ambato",
+    "year": 2026,
+    "status": "en_vivo",
+    "published": true,
+    "kind": "cliente",
+    "video_url": "",
+    "results": "",
+    "metrics": [],
+    "featured": true,
+    "slug": "juan-solo",
+    "client": "Juan Solo",
+    "solution_types": [
+      "landing",
+      "a_medida"
+    ],
+    "accent": "#FF7A33",
+    "live_url": "https://juansoloec.github.io/",
+    "cover_url": "/work/juan-solo-cover.webp",
+    "screens": {
+      "sell": "/work/juan-solo-mobile.webp",
+      "control": "none"
+    },
+    "star_mechanic": "Un press kit que se escucha antes de leer y termina en una cotización: WhatsApp con el mensaje ya armado (ciudad, fecha y tipo de evento)",
+    "target_client": "Organizadores de clubes, rooftops y festivales en Ecuador que quieren escuchar a un DJ, revisar su equipo y cotizar una fecha en minutos.",
+    "challenge": "Que un DJ se pueda contratar sin repetir las mismas explicaciones: que el promotor escuche, confíe, revise el equipo y pida fecha en un solo recorrido.",
+    "solution": "Un press kit hecho a la medida: sets para escuchar primero, biografía lista para copiar, rider técnico y un botón que abre WhatsApp con la cotización ya armada.",
+    "mechanics": [
+      "Sets para escuchar antes de leer la biografía",
+      "Botón «Copiar bio» para flyers y notas de prensa",
+      "Referentes de sonido y cabina compartida como respaldo",
+      "Rider técnico con los equipos que maneja",
+      "Contratación por WhatsApp con el mensaje armado (ciudad, fecha, evento)",
+      "Barra fija «Contratar» siempre a un toque en el celular"
+    ],
+    "sort_order": 8,
+    "signature": "Se escucha antes de leer",
+    "signature_text": "Lo primero después del título es un set para escuchar, no un párrafo: el promotor decide con el oído y, cuando está convencido, contrata en un toque desde la barra fija «Contratar».",
+    "en": {
+      "star_mechanic": "A press kit you listen to before you read, ending in a quote request: WhatsApp with the message already written (city, date and event type)",
+      "target_client": "Club, rooftop and festival promoters in Ecuador who want to hear a DJ, check the gear and quote a date in minutes.",
+      "challenge": "Make a DJ bookable without repeating the same explanations: the promoter listens, trusts, checks the gear and asks for a date in a single flow.",
+      "solution": "A custom press kit: sets to hear first, a bio ready to copy, a technical rider and a button that opens WhatsApp with the quote request already written.",
+      "signature": "You listen before you read",
+      "signature_text": "Right after the title comes a set to listen to, not a paragraph: the promoter decides by ear and, once convinced, books in one tap from the sticky “Book” bar.",
+      "mechanics": [
+        "Sets to hear before reading the bio",
+        "“Copy bio” button for flyers and press notes",
+        "Sound references and shared booths as backing",
+        "Technical rider with the gear he plays on",
+        "Booking via WhatsApp with the message written (city, date, event)",
+        "Sticky “Book” bar one tap away on mobile"
+      ]
+    },
+    "ja": {
+      "star_mechanic": "読む前に聴けるプレスキット。都市・日付・イベント種別が書き込み済みのWhatsAppメッセージで、そのまま見積もり依頼へ",
+      "target_client": "エクアドルのクラブ、ルーフトップ、フェスの主催者。DJを聴き、機材を確認し、数分で日程の見積もりを取りたい人。",
+      "challenge": "同じ説明を繰り返さずにDJを依頼できるようにすること。主催者が聴き、信頼し、機材を確認し、ひとつの流れで日程を依頼できること。",
+      "solution": "オーダーメイドのプレスキット。先に聴けるセット、コピーできるバイオ、テクニカルライダー、見積もり依頼が書き込み済みでWhatsAppが開くボタン。",
+      "signature": "読む前に、聴ける",
+      "signature_text": "タイトルの直後にあるのは文章ではなく聴けるセット。主催者は耳で判断し、納得したら固定の「依頼する」バーからワンタップで予約できます。",
+      "mechanics": [
+        "バイオを読む前に聴けるセット",
+        "フライヤーやプレスノート用「バイオをコピー」ボタン",
+        "サウンドの参照元と共演ブース",
+        "使用機材を載せたテクニカルライダー",
+        "メッセージ書き込み済みのWhatsApp予約（都市・日付・イベント）",
+        "スマホで常にワンタップの固定「依頼する」バー"
+      ]
+    },
+    "gallery": [
+      "/work/juan-solo-escucha.webp",
+      "/work/juan-solo-bio.webp",
+      "/work/juan-solo-rider.webp"
+    ]
   }
 ]

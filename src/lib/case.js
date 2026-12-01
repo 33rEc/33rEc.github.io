@@ -26,10 +26,10 @@ export function caseHTML(p, t) {
       <div><p class="tag tag--ecto">${esc(c.target)}</p><p class="cs-p">${esc(loc(p, 'target_client', lang))}</p></div>
       <div class="cs-wide"><p class="tag tag--ecto">${esc(c.idea)}</p><p class="cs-p cs-big">${esc(loc(p, 'solution', lang))}</p></div>
     </section>
-    <section class="wrap" aria-label="${esc(c.screens)}">
+    ${p.screens?.control === 'none' ? `<section class="wrap" aria-label="${esc(c.sell)}"><div class="cs-screens cs-screens--one">${screen(p.screens?.sell || p.cover_url, c.sell)}</div></section>` : `<section class="wrap" aria-label="${esc(c.screens)}">
       <p class="tag tag--ecto">${esc(c.screens)}</p>
       <div class="cs-screens">${screen(p.screens?.sell || p.cover_url, c.sell)}${screen(p.screens?.control, c.control)}</div>
-    </section>
+    </section>`}
     ${gal.length ? `<section class="wrap"><p class="tag tag--ecto">${esc(c.gallery)}</p><div class="cs-gal">${gal.map((u) => `<img src="${esc(u)}" alt="${esc(p.client)}" loading="lazy" decoding="async">`).join('')}</div></section>` : ''}
     ${(loc(p, 'mechanics', lang) || []).length ? `<section class="wrap"><p class="tag tag--ecto">${esc(c.mechanics)}</p><ul class="cs-mech">${loc(p, 'mechanics', lang).map((m) => `<li>${esc(m)}</li>`).join('')}</ul></section>` : ''}
     <section class="wrap"><p class="tag tag--ecto">${esc(c.results)}</p>
