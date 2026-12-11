@@ -25,8 +25,11 @@ const FKINDS = [['foto', 'Foto'], ['video', 'Video'], ['logo', 'Logo'], ['manual
 const RST = [['nuevo', 'Nuevo'], ['en_curso', 'En curso'], ['entregado', 'Entregado'], ['cancelado', 'Cancelado']];
 const TST = [['idea', 'Idea'], ['corriendo', 'Corriendo'], ['leido', 'Leído'], ['archivado', 'Archivado']];
 const lab = (l, v) => (l.find((x) => x[0] === v) || [, v || '—'])[1];
-const FIELDS = [['giro', 'Giro del negocio', 'Qué vende, a quién y qué lo hace distinto.'], ['objetivo', 'Objetivo de la estrategia', 'Un solo objetivo medible. Ej.: 30 reservas por WhatsApp al mes.'], ['publico', 'Público', 'Quién compra, edad, zona, momentos de consumo.'], ['voz', 'Voz y tono', 'Cómo habla la marca; palabras que sí y que no.'], ['oferta', 'Oferta y eventos del mes', 'Platos, promos, fechas fuertes.'], ['restricciones', 'Restricciones', 'Lo que no se puede mostrar o prometer; permisos de personas en el material.'], ['metricas', 'Cómo se mide', 'Fuentes: Meta Business Suite, UTM, WhatsApp, reservas, cupones.']];
-const REQ = ['giro', 'objetivo', 'publico', 'voz'];
+const FIELDS = [['giro', 'Giro del negocio', 'Qué vende, a quién y qué lo hace distinto.'], ['objetivo', 'Objetivo de la estrategia', 'Un solo objetivo medible. Ej.: 30 reservas por WhatsApp al mes.'], ['publico', 'Público', 'Quién compra, edad, zona, momentos de consumo.'], ['voz', 'Voz y tono', 'Cómo habla la marca; palabras que sí y que no.'], ['oferta', 'Oferta y eventos del mes', 'Platos, promos, fechas fuertes.'], ['restricciones', 'Restricciones', 'Lo que no se puede mostrar o prometer; permisos de personas en el material.'], ['kpis', 'Objetivos y KPIs', 'Una línea por indicador: indicador | línea base | meta del mes | fuente. Ej.: Reservas por WhatsApp | 0 | 30 | WhatsApp'], ['metricas', 'Cómo se mide', 'Fuentes: Meta Business Suite, UTM, WhatsApp, reservas, cupones.']];
+const REQ = ['giro', 'objetivo', 'publico', 'voz', 'kpis'];
+const LIN = ['a', 'b', 'c'];
+const lineaTxt = (b) => (b?.linea_elegida ? b['linea_' + b.linea_elegida] || '' : '');
+const lineaOk = (b) => lineaTxt(b).trim().length >= 20;
 
 // ---------- datos ----------
 const lread = () => { try { return JSON.parse(localStorage.getItem(LK)) || {}; } catch { return {}; } };
@@ -62,7 +65,7 @@ const clients = () => ctx.db().clients;
 const cl = () => clients().find((c) => c.id === st.client);
 const rows = (t) => (st.data?.[t] || []).filter((r) => r.client_id === st.client);
 const brief = () => (st.data?.briefs || []).find((b) => b.client_id === st.client) || null;
-const briefOk = (b) => !!b && REQ.every((k) => String(b[k] || '').trim().length >= 8);
+const briefOk = (b) => !!b && REQ.every((k) => String(b[k] || '').trim().length >= 8) && lineaOk(b);
 const approved = (b) => !!b && !!b.approved_dani && !!b.approved_juan;
 const num = (v) => Number(v) || 0;
 const f2 = (n) => (Math.round(n * 100) / 100).toLocaleString('es', { maximumFractionDigits: 2 });
@@ -93,8 +96,13 @@ function vBrief() {
   <label><span>Historias al mes</span><input name="target_stories" type="number" min="0" value="${b.target_stories ?? 20}"></label><label><span>Tope de créditos Higgsfield / mes</span><input name="credits_month" type="number" min="0" step="0.5" value="${b.credits_month ?? CAP}"></label></div>
   <p class="err" id="inc-err">${e(st.err)}</p><div class="row"><button class="btn primary">Guardar brief</button></div></form>
   <p class="note">Al guardar un cambio en el contenido del brief, las aprobaciones se reinician: los dos vuelven a aprobar.</p></section>
+  <section class="panel" style="margin-top:1rem"><div class="ph"><h2>Línea gráfica · 3 opciones, se elige una</h2>${lineaOk(b) ? pill(`Elegida: opción ${b.linea_elegida.toUpperCase()}`, 'ok') : pill('Sin elegir', 'bad')}</div>
+  <div class="acts" style="margin-bottom:1rem"><button class="btn sm primary" data-inc="copy-linea">Copiar pedido: 3 líneas gráficas</button><button class="btn sm" data-inc="copy-kpis">Copiar pedido: objetivos y KPIs</button></div>
+  <form id="inc-linea" novalidate><label class="wide"><span>Pega aquí lo que devolvió Claude (con los marcadores === OPCION A ===, B y C)</span><textarea name="t" rows="4"></textarea></label><p class="err" id="inc-err2"></p><div class="row"><button class="btn sm">Cargar las 3 opciones</button></div></form>
+  <div class="inc-opts">${LIN.map((k) => `<article class="inc-opt ${b.linea_elegida === k ? 'on' : ''}"><div class="ph"><h2>Opción ${k.toUpperCase()}</h2>${b['linea_' + k] ? `<button class="btn sm ${b.linea_elegida === k ? 'primary' : ''}" data-inc="pick:${k}">${b.linea_elegida === k ? 'Elegida' : 'Elegir esta'}</button>` : ''}</div><pre>${e(b['linea_' + k] || 'Sin cargar.')}</pre></article>`).join('')}</div>
+  <p class="note">Antes de producir siempre salen 3 opciones; Daniel y Juan eligen una y esa queda como línea gráfica del cliente. Si se cambia la elegida, las aprobaciones se reinician.</p></section>
   <section class="panel" style="margin-top:1rem"><div class="ph"><h2>Aprobación</h2></div><div class="inc-aps">${box('dani', 'Daniel')}${box('juan', 'Juan')}</div>
-  ${ok ? '' : '<p class="note">Completa giro, objetivo, público y voz (mínimo una frase cada uno) para poder aprobar.</p>'}</section>`;
+  ${ok ? '' : '<p class="note">Para aprobar faltan: giro, objetivo, público, voz y KPIs (mínimo una frase cada uno) y una línea gráfica elegida.</p>'}</section>`;
 }
 
 function vCalendario() {
@@ -170,7 +178,8 @@ const briefBlock = (b) => FIELDS.map(([k, l]) => `${l}: ${(b?.[k] || '—').toSt
 const fileBlock = () => rows('files').map((f) => `- ${f.name} (${lab(FKINDS, f.kind)})${f.context ? ' — ' + f.context : ''}${/^https?:/.test(f.path) ? ' — ' + f.path : ''}`).join('\n') || '- (ninguno todavía)';
 function packet(title, body) {
   const c = cl(), b = brief(), r = reserve(c.id, ctx.localDate().slice(0, 7));
-  return `33r Inc · ${title}\n\nCLIENTE: ${c.name} (${[c.city, c.country].filter(Boolean).join(', ')}) · ${c.industry || ''}\nBRIEF ${approved(b) ? 'APROBADO por Daniel y Juan' : 'SIN APROBAR (no produzcas con Higgsfield)'}:\n${briefBlock(b)}\nCONTRATO DEL MES: ${b?.target_reels ?? 8} reels, ${b?.target_posts ?? 10} posts/carruseles, ${b?.target_stories ?? 20}+ historias\nCRÉDITOS HIGGSFIELD: tope ${f2(r.cap)}, repartido ${f2(r.plan)}, gastado ${f2(r.spent)}, queda ${f2(r.left)}\n\n${body}\n\nARCHIVOS (adjúntalos en el chat):\n${fileBlock()}\n\nMÉTRICAS: (pega aquí la exportación semanal de Meta Business Suite)\n\nREGLAS: cada pieza debe decir qué dato o prueba la respalda; nada de Higgsfield sin brief aprobado y sin reparto; cotiza antes de generar; una persona aprueba y publica en Meta Business Suite.`;
+  return `33r Inc · ${title}\n\nCLIENTE: ${c.name} (${[c.city, c.country].filter(Boolean).join(', ')}) · ${c.industry || ''}\nBRIEF ${approved(b) ? 'APROBADO por Daniel y Juan' : 'SIN APROBAR (no produzcas con Higgsfield)'}:\n${briefBlock(b)}\nLÍNEA GRÁFICA: ${lineaOk(b) ? 'ELEGIDA (opción ' + b.linea_elegida.toUpperCase() + '):\n' + lineaTxt(b) : 'NO ELEGIDA → solo genera las 3 opciones; no produzcas piezas'}
+CONTRATO DEL MES: ${b?.target_reels ?? 8} reels, ${b?.target_posts ?? 10} posts/carruseles, ${b?.target_stories ?? 20}+ historias\nCRÉDITOS HIGGSFIELD: tope ${f2(r.cap)}, repartido ${f2(r.plan)}, gastado ${f2(r.spent)}, queda ${f2(r.left)}\n\n${body}\n\nARCHIVOS (adjúntalos en el chat):\n${fileBlock()}\n\nMÉTRICAS: (pega aquí la exportación semanal de Meta Business Suite)\n\nREGLAS: cada pieza debe decir qué dato o prueba la respalda; nada de Higgsfield sin brief aprobado y sin reparto; cotiza antes de generar; una persona aprueba y publica en Meta Business Suite.`;
 }
 
 // ---------- acciones ----------
@@ -183,6 +192,9 @@ async function act(a) {
     const w = who(), b = brief(); if (!w || !b) return; const on = k === 'approve';
     await store.save('briefs', { ...b, ['approved_' + w]: on ? new Date().toISOString() : null, updated_at: new Date().toISOString(), updated_by: me }); await reload(); return ctx.toast(on ? 'Aprobación registrada' : 'Aprobación retirada');
   }
+  if (k === 'pick') { const b = brief(); await store.save('briefs', { ...b, linea_elegida: arg, approved_dani: null, approved_juan: null, updated_at: new Date().toISOString(), updated_by: me }); await reload(); return ctx.toast(`Opción ${arg.toUpperCase()} elegida · las aprobaciones se reinician`); }
+  if (k === 'copy-linea') return ctx.copyText(packet('línea gráfica (3 opciones)', 'PEDIDO: rol Marca + Visual. Entrega 3 opciones de línea gráfica (A, B y C) para este cliente, con los marcadores === OPCION A ===, === OPCION B === y === OPCION C ===. No produzcas piezas hasta que Daniel y Juan elijan una.'), 'Pedido copiado: pégalo en Claude con el plugin 33r Inc');
+  if (k === 'copy-kpis') return ctx.copyText(packet('objetivos y KPIs', 'PEDIDO: Analista + Estratega. Propón el objetivo único y 3 a 5 KPIs con el formato «indicador | línea base | meta del mes | fuente», más la forma de medir cada uno (Meta Business Suite, UTM, WhatsApp, reservas, cupones). No inventes líneas base: si no hay dato, escribe «sin dato, medir el mes 1».'), 'Pedido copiado: pégalo en Claude con el plugin 33r Inc');
   if (k === 'copy-cal') return ctx.copyText(packet(`calendario ${st.month}`, `PEDIDO: Estratega + Creador + Visual + Revisor. Arma el calendario de ${st.month} con el libro de lo que funciona (70/20/10). Devuelve un bloque CSV para la pestaña Contenido: fecha, canal, formato, título, copy, visual, hashtags y la razón/dato que respalda cada pieza.`), 'Pedido copiado: pégalo en Claude con el plugin 33r Inc');
   if (k === 'copy-req') { const x = st.data.requests.find((r) => r.id === arg); return ctx.copyText(packet(`pedido: ${x.title}`, `PEDIDO (${lab(KINDS, x.kind)}): ${x.title}\nDetalle: ${x.detail || '—'}\n${x.credit_cap ? `TOPE DE CRÉDITOS PARA ESTE PEDIDO: ${f2(num(x.credit_cap))} (cotiza primero; no pases del tope)` : ''}`), 'Pedido copiado'); }
   if (k === 'del-req' || k === 'del-test' || k === 'del-cr' || k === 'del-file') {
@@ -205,8 +217,14 @@ async function onSubmit(ev) {
     if (id === 'inc-brief') {
       const old = brief() || {}, nb = { ...old, client_id: st.client, updated_at: new Date().toISOString(), updated_by: me };
       for (const [k] of FIELDS) nb[k] = s(k); for (const k of ['target_reels', 'target_posts', 'target_stories']) nb[k] = Math.max(0, parseInt(s(k), 10) || 0); nb.credits_month = Math.max(0, num(s('credits_month')));
-      if (FIELDS.some(([k]) => (old[k] || '') !== nb[k])) { nb.approved_dani = null; nb.approved_juan = null; }
+      if (FIELDS.some(([k]) => (old[k] || '') !== nb[k]) && (old.giro || old.objetivo)) { nb.approved_dani = null; nb.approved_juan = null; }
       await store.save('briefs', nb); await reload(); return ctx.toast('Brief guardado');
+    }
+    if (id === 'inc-linea') {
+      const txt = s('t'), parts = txt.split(/={2,}\s*OPCI[ÓO]N\s*([ABC])\s*={2,}/i); const got = {};
+      for (let i = 1; i < parts.length; i += 2) got[parts[i].toLowerCase()] = parts[i + 1].trim();
+      if (!LIN.every((k) => got[k])) { const el = host.querySelector('#inc-err2'); if (el) el.textContent = 'No encontré las 3 opciones: faltan los marcadores === OPCION A ===, B y C.'; return; }
+      const b = brief() || { client_id: st.client }; await store.save('briefs', { ...b, client_id: st.client, linea_a: got.a, linea_b: got.b, linea_c: got.c, linea_elegida: null, approved_dani: null, approved_juan: null, updated_at: new Date().toISOString(), updated_by: me }); await reload(); return ctx.toast('3 opciones cargadas: elige una');
     }
     if (id === 'inc-test') { if (!s('hypothesis')) return showErr('Escribe la hipótesis.'); await store.save('tests', { id: ctx.newId(), client_id: st.client, hypothesis: s('hypothesis'), variable: s('variable'), started_on: s('started_on') || null, status: 'idea', created_by: me }); return reload(); }
     if (id === 'inc-req') {

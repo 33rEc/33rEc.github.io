@@ -69,3 +69,12 @@ insert into storage.buckets (id, name, public) values ('inc-files', 'inc-files',
 drop policy if exists "inc-files admin" on storage.objects;
 create policy "inc-files admin" on storage.objects for all
   using (bucket_id = 'inc-files' and ctl_is_admin()) with check (bucket_id = 'inc-files' and ctl_is_admin());
+
+-- ===== v2: objetivos/KPIs y línea gráfica (3 opciones; se elige una antes de producir). Repetible. =====
+alter table ctl_inc_briefs add column if not exists kpis text;
+alter table ctl_inc_briefs add column if not exists linea_a text;
+alter table ctl_inc_briefs add column if not exists linea_b text;
+alter table ctl_inc_briefs add column if not exists linea_c text;
+alter table ctl_inc_briefs add column if not exists linea_elegida text;
+alter table ctl_inc_briefs drop constraint if exists ctl_inc_briefs_linea_elegida_check;
+alter table ctl_inc_briefs add constraint ctl_inc_briefs_linea_elegida_check check (linea_elegida is null or linea_elegida in ('a','b','c'));

@@ -313,7 +313,7 @@ function contentForm() {
     for (const r of list) { const c = db.clients.find((x) => x.name.toLowerCase() === String(r.client_name || '').toLowerCase()) || cl; if (!c || !/^\d{4}-\d{2}-\d{2}$/.test(r.publish_on || '')) { skip++; continue; }
       const k = `${c.id}|${r.publish_on}|${r.title}`.toLowerCase(); if (seen.has(k)) { skip++; continue; } seen.add(k);
       const ch = L.cchan.some(([v]) => v === norm(r.channel)) ? norm(r.channel) : 'otro', fm = L.cformat.some(([v]) => v === norm(r.format)) ? norm(r.format) : 'otro';
-      await store.save('content', { id: newId(), client_id: c.id, publish_on: r.publish_on, channel: ch, format: fm, title: String(r.title).slice(0, 160), copy: r.copy || '', visual: r.visual || '', hashtags: r.hashtags || '', status: 'idea', notes: '' }); n++; }
+      await store.save('content', { id: newId(), client_id: c.id, publish_on: r.publish_on, channel: ch, format: fm, title: String(r.title).slice(0, 160), copy: r.copy || '', visual: r.visual || '', hashtags: r.hashtags || '', status: 'idea', notes: r.razon ? `Respaldo: ${String(r.razon).slice(0, 400)}` : '' }); n++; }
     d.close(); await refresh(); toast(`${n} pieza(s) importada(s)${skip ? ` · ${skip} omitida(s) (cliente, fecha o repetidas)` : ''}`); } catch (x) { err.textContent = fail(x); } };
 }
 function importForm() {
