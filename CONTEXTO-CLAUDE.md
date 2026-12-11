@@ -129,3 +129,8 @@ Ver la lista al final de la entrega: links y capturas de los proyectos, métrica
 - **Contacto público (28-nov-2026):** WhatsApp 593998000495, correo 33rsas@gmail.com, Instagram instagram.com/33rsas (en `src/config/site.js`).
 - **Solicitudes de demo:** el formulario de la web guarda en `ctl_leads` (bloque «SOLICITUDES DE DEMO» de `supabase/control.sql`; anon solo inserta). Se ven en el panel → pestaña **Solicitudes** (WhatsApp directo, estado, «→ Prospectos»).
 - **Landing pública:** el portafolio sale solo de `src/data/projects.seed.json` (proyectos con enlace y captura), no de Supabase. El panel interno ve todo (botón «Cargar los proyectos de la web» en Ajustes).
+
+## 33r Inc (pestaña del panel · equipo de agentes de contenido y redes)
+- Pestaña **33r Inc** en `/admin/control/` (`src/scripts/control/inc.js`): Flujo del equipo, Brief estratégico (aprobación de Daniel **y** Juan), Calendario y contrato (cuenta piezas de Contenido vs 8 reels / 10 posts / 20+ historias), Laboratorio (hipótesis de una variable, confianza), Archivos (Supabase Storage privado `inc-files`, 50 MB por archivo o enlace), Pedidos (incluye «producción especial» con tope de créditos; «Copiar pedido» arma el bloque para Claude) y Créditos (tope de 80 de Higgsfield por cliente al mes; plan vs gasto).
+- Tablas `ctl_inc_*` + bucket: ejecutar `supabase/inc.sql` DESPUÉS de `control.sql` (repetible). Sin las tablas la pestaña avisa. Sin Supabase funciona en local (sin subir archivos).
+- Regla: sin brief aprobado por los dos no se reparte ni se gasta un crédito (gasto urgente solo marcado «sin objetivo»). Los agentes corren en Claude con el plugin; el panel no ejecuta IA.

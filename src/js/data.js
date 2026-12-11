@@ -92,6 +92,19 @@ export async function uploadMedia(file, folder = 'misc') {
   return `${SB}/storage/v1/object/public/project-media/${name}`;
 }
 
+/** Bucket PRIVADO `inc-files` (33r Inc): sube, firma (enlace temporal) y borra. Solo admins por RLS. */
+export async function incUpload(file, folder) {
+  const t = await authed(), path = `${folder}/${Date.now()}-${file.name.replace(/[^\w.-]+/g, '_')}`;
+  const res = await fetch(`${SB}/storage/v1/object/inc-files/${path}`, { method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${t}`, 'Content-Type': file.type || 'application/octet-stream' }, body: file });
+  if (!res.ok) throw new Error(await res.text());
+  return path;
+}
+export async function incSign(path, seconds = 3600) {
+  const r = await rest(`/storage/v1/object/sign/inc-files/${path}`, { method: 'POST', body: { expiresIn: seconds }, token: await authed() });
+  return `${SB}/storage/v1${r.signedURL}`;
+}
+export async function incRemoveFile(path) { const t = await authed(); await fetch(`${SB}/storage/v1/object/inc-files/${path}`, { method: 'DELETE', headers: { apikey: KEY, Authorization: `Bearer ${t}` } }); }
+
 // ---------- Panel de control (solo admin; ver supabase/control.sql). Genérico: sirve a cualquier tabla del panel. ----------
 export async function dbList(table, order = 'created_at.asc') { return rest(`/rest/v1/${table}?select=*&order=${order}`, { token: await authed() }); }
 export async function dbUpsert(table, row, onConflict = '') {

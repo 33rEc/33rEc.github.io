@@ -2,6 +2,7 @@
 import * as D from '../../js/data.js';
 import { makeStore, newId, readLocalRaw, TABLES } from './store.js';
 import { summarize, toolMatrix, fmt, toCents, toCSV, localDate } from './calc.js';
+import { mountInc } from './inc.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -230,7 +231,7 @@ function vAjustes() {
   <p class="note">Descarga un respaldo cada semana. Los archivos contienen datos privados de clientes: guárdalos en un lugar seguro, nunca en el repositorio.</p></section></div>`;
 }
 
-const VIEWS = { resumen: ['Resumen', vResumen], clientes: ['Clientes', vClientes], proyectos: ['Proyectos', vProyectos], prospectos: ['Prospectos', vProspectos], contenido: ['Contenido', vContenido], solicitudes: ['Solicitudes', vSolicitudes], paises: ['Países', vPaises], herramientas: ['Herramientas', vHerramientas], finanzas: ['Finanzas', vFinanzas], ajustes: ['Ajustes', vAjustes] };
+const VIEWS = { resumen: ['Resumen', vResumen], clientes: ['Clientes', vClientes], proyectos: ['Proyectos', vProyectos], prospectos: ['Prospectos', vProspectos], contenido: ['Contenido', vContenido], inc: ['33r Inc', () => '<div id="inc" class="inc"></div>'], solicitudes: ['Solicitudes', vSolicitudes], paises: ['Países', vPaises], herramientas: ['Herramientas', vHerramientas], finanzas: ['Finanzas', vFinanzas], ajustes: ['Ajustes', vAjustes] };
 
 function shell() {
   if (!VIEWS[view]) view = 'resumen';
@@ -372,7 +373,7 @@ document.addEventListener('change', async (e) => {
 document.addEventListener('input', (e) => { if (e.target.id === 'q') { F[view].q = e.target.value; const pos = e.target.selectionStart; render(); const q = $('#q'); q.focus(); q.setSelectionRange(pos, pos); } });
 addEventListener('hashchange', () => { view = (location.hash || '#resumen').slice(1); msg = ''; render(); });
 
-function render() { S = summarize(db); shell(); }
+function render() { S = summarize(db); shell(); if (view === 'inc') mountInc($('#inc'), { db: () => db, esc, toast, copyText, localDate, newId, confirmBox }); }
 async function refresh() { db = await store.load(); msg = ''; render(); }
 
 function login(m = '', email = '') {
