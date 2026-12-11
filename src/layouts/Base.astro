@@ -3,7 +3,7 @@ import '../styles/global.css';
 import { site } from '../config/site.js';
 import JaFonts from '../components/JaFonts.astro';
 import ConsentBanner from '../components/ConsentBanner.astro';
-const { title, description = '', noindex = false, lang = 'es', path = '', alt = null, ogTitle = title, jsonLd = true, skip = 'Saltar al contenido' } = Astro.props;
+const { title, description = '', noindex = false, lang = 'es', path = '', alt = null, ogTitle = title, jsonLd = true, skip = 'Saltar al contenido', app = false } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const abs = (p) => `${site.url}${p}`;
 const canonical = abs(path || Astro.url.pathname);
@@ -44,10 +44,19 @@ const org = {
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={ogTitle} />
     <meta name="twitter:image" content={abs('/og.png')} />
-    <meta name="theme-color" content="#0A0A0C" />
+    <meta name="theme-color" content={app ? '#050509' : '#0A0A0C'} />
     <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
-    <link rel="apple-touch-icon" href={`${base}brand/apple-touch-icon.png`} />
-    <link rel="manifest" href={`${base}manifest.webmanifest`} />
+    {app ? <>
+      <link rel="apple-touch-icon" href={`${base}brand/apple-touch-icon-neon.png`} />
+      <link rel="manifest" href={`${base}admin-control.webmanifest`} />
+      <meta name="apple-mobile-web-app-capable" content="yes" />
+      <meta name="mobile-web-app-capable" content="yes" />
+      <meta name="apple-mobile-web-app-title" content="33r" />
+      <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    </> : <>
+      <link rel="apple-touch-icon" href={`${base}brand/apple-touch-icon.png`} />
+      <link rel="manifest" href={`${base}manifest.webmanifest`} />
+    </>}
     <script is:inline>document.documentElement.classList.add('js')</script>
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(org)} />}
     {lang === 'ja' && <JaFonts />}
