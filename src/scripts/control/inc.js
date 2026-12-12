@@ -8,7 +8,7 @@ const TB = ['briefs', 'requests', 'files', 'credits', 'tests'];
 const ORDER = { briefs: 'updated_at.desc', requests: 'created_at.desc', files: 'created_at.desc', credits: 'created_at.asc', tests: 'created_at.desc' };
 const LK = '33r_inc_v1';
 const CAP = 80;
-const SUBS = [['flujo', 'Flujo del equipo'], ['brief', 'Brief estratégico'], ['calendario', 'Calendario y contrato'], ['lab', 'Laboratorio'], ['archivos', 'Archivos'], ['pedidos', 'Pedidos'], ['creditos', 'Créditos']];
+const SUBS = [['guia', 'Guía paso a paso'], ['flujo', 'Flujo del equipo'], ['brief', 'Brief estratégico'], ['calendario', 'Calendario y contrato'], ['lab', 'Laboratorio'], ['archivos', 'Archivos'], ['pedidos', 'Pedidos'], ['creditos', 'Créditos']];
 const ROLES = [
   ['Marca', 'Ficha de marca: colores, voz, lo que sí y lo que no. Es la fuente de verdad de cada cliente.'],
   ['Analista', 'Lee la exportación semanal de Meta Business Suite, los UTM, WhatsApp, reservas y cupones. Entrega el informe del mes.'],
@@ -52,7 +52,7 @@ const store = {
 };
 
 // ---------- estado ----------
-const st = { sub: 'flujo', client: '', month: '', data: null, missing: false, err: '', as: 'dani', busy: false };
+const st = { sub: 'guia', client: '', month: '', data: null, missing: false, err: '', as: 'dani', busy: false };
 let ctx = null, host = null;
 const $ = (s) => host.querySelector(s);
 const who = () => {
@@ -76,6 +76,29 @@ const addM = (m, n) => { const d = new Date(`${m}-01T12:00:00`); d.setMonth(d.ge
 const pill = (t, tone = '') => `<span class="pill ${tone}">${ctx.esc(t)}</span>`;
 const gateChip = (b) => (approved(b) ? pill('Brief aprobado', 'ok') : b?.approved_dani || b?.approved_juan ? pill(`Falta ${b.approved_dani ? 'Juan' : 'Daniel'}`, 'warn') : briefOk(b) ? pill('Listo para aprobar', 'info') : pill('Brief sin completar', 'bad'));
 
+
+function vGuia() {
+  const e = ctx.esc, b = brief(), m = st.month, r = reserve(st.client, m);
+  const pcs = ctx.db().content.filter((c) => c.client_id === st.client && c.publish_on.startsWith(m));
+  const full = (k) => String(b?.[k] || '').trim().length >= 8;
+  const steps = [
+    ['Brief desde la propuesta', !!b && REQ.slice(0, 4).some((k) => full(k)), 'brief', 'En Brief estratégico: «Copiar pedido: brief desde la propuesta», pégalo en Claude con la propuesta del cliente en PDF y pega la respuesta en «Pegar brief». Revisa los [CONFIRMAR] y guarda.'],
+    ['Brief completo', REQ.slice(0, 4).every(full), 'brief', 'Giro, objetivo, público y voz con al menos una frase cada uno. Completa lo que dijo [CONFIRMAR].'],
+    ['Objetivos y KPIs', full('kpis'), 'brief', 'Una línea por indicador: indicador | línea base | meta | fuente. Si falta, «Copiar pedido: objetivos y KPIs».'],
+    ['3 líneas gráficas cargadas', !!(b?.linea_a && b?.linea_b && b?.linea_c), 'brief', '«Copiar pedido: 3 líneas gráficas», pégalo en Claude y pega la respuesta en «Cargar las 3 opciones».'],
+    ['Línea gráfica elegida', lineaOk(b), 'brief', 'Daniel y Juan eligen una con «Elegir esta».'],
+    ['Brief aprobado por Daniel y Juan', approved(b), 'brief', 'Cada uno aprueba desde su sesión. Sin esto no se reparte ni se gasta ningún crédito.'],
+    ['Material real subido', rows('files').length > 0, 'archivos', 'Logo, fotos y videos reales con su contexto y permiso de uso.'],
+    [`Reparto de créditos de ${m}`, r.plan > 0, 'creditos', 'Líneas de tipo «Plan». No gasta nada: solo anota cómo se usará.'],
+    [`Calendario de ${m} cargado`, pcs.length > 0, 'calendario', '«Copiar pedido de calendario», pégalo en Claude y carga el CSV en la pestaña Contenido.'],
+  ];
+  const done = steps.filter((x) => x[1]).length, next = steps.findIndex((x) => !x[1]);
+  return `<section class="panel"><div class="ph"><h2>${e(cl().name)} · ${done} de ${steps.length}</h2>${done === steps.length ? pill('Todo listo', 'ok') : pill(`Siguiente: ${steps[next][0]}`, 'warn')}</div>
+  <div class="inc-meter"><i class="g" style="width:${(done / steps.length) * 100}%;height:100%;top:0"></i></div>
+  <ol class="inc-steps">${steps.map(([t, ok, to, how], i) => `<li class="${ok ? 'ok' : i === next ? 'now' : ''}"><span class="n">${ok ? '✓' : i + 1}</span><div><b>${e(t)}</b><br><small class="muted">${e(how)}</small></div><button class="btn sm ${i === next ? 'primary' : ''}" data-inc="goto:${to}">Ir</button></li>`).join('')}</ol>
+  <p class="note"><b>Cómo se usa con Claude:</b> abre un chat por cliente, con el plugin 33r Inc, y pega ahí cada pedido que copie el panel; adjunta los archivos en ese mismo chat. Lo que Claude devuelve se pega de vuelta en el panel. Una persona siempre aprueba y publica en Meta Business Suite.</p></section>`;
+}
+
 function vFlujo() {
   const e = ctx.esc;
   const gates = clients().map((c) => { const b = (st.data.briefs || []).find((x) => x.client_id === c.id); return `<li><b>${e(c.name)}</b> ${gateChip(b)}</li>`; }).join('');
@@ -90,6 +113,11 @@ function vBrief() {
   const e = ctx.esc, b = brief() || {}, w = who(), ok = briefOk(b);
   const box = (key, name) => `<div class="inc-ap ${b['approved_' + key] ? 'on' : ''}"><b>${name}</b><small class="muted">${b['approved_' + key] ? 'Aprobó el ' + e(String(b['approved_' + key]).slice(0, 10)) : 'Sin aprobar'}</small>${w === key ? (b['approved_' + key] ? `<button class="btn sm" data-inc="unapprove">Retirar mi aprobación</button>` : `<button class="btn sm primary" data-inc="approve" ${ok ? '' : 'disabled'}>Aprobar como ${name}</button>`) : ''}</div>`;
   return `${!D.isLive() ? `<div class="inc-as">Trabajas como ${[['dani', 'Daniel'], ['juan', 'Juan']].map(([k, n]) => `<button class="chip ${w === k ? 'on' : ''}" data-inc="as:${k}">${n}</button>`).join('')}</div>` : w ? '' : `<p class="banner">Tu correo no es el de Daniel ni el de Juan: puedes ver y editar, pero no aprobar.</p>`}
+  <section class="panel" style="margin-bottom:1rem"><div class="ph"><h2>Brief desde la propuesta</h2></div>
+  <p class="muted" style="margin:0 0 .8rem">Evita escribir el brief a mano: Claude lo arma leyendo la propuesta del cliente (PDF).</p>
+  <div class="acts" style="margin-bottom:.8rem"><button class="btn sm primary" data-inc="copy-brief">Copiar pedido: brief desde la propuesta</button></div>
+  <form id="inc-paste" novalidate><label class="wide"><span>Pega aquí lo que devolvió Claude (con los marcadores === GIRO ===, === OBJETIVO ===, …)</span><textarea name="t" rows="3"></textarea></label><p class="err" id="inc-err3"></p><div class="row"><button class="btn sm">Pegar brief</button></div></form>
+  <p class="note">Rellena el formulario de abajo sin guardar nada: revisa cada campo, completa lo que diga [CONFIRMAR] y toca «Guardar brief».</p></section>
   <section class="panel"><div class="ph"><h2>Brief estratégico · ${e(cl().name)}</h2>${gateChip(b)}</div>
   <form id="inc-brief" novalidate><div class="grid2">${FIELDS.map(([k, l, h]) => `<label class="wide"><span>${e(l)}${REQ.includes(k) ? ' *' : ''}</span><textarea name="${k}" rows="${k === 'giro' || k === 'objetivo' ? 3 : 2}">${e(b[k] || '')}</textarea><small class="muted">${e(h)}</small></label>`).join('')}
   <label><span>Reels al mes</span><input name="target_reels" type="number" min="0" value="${b.target_reels ?? 8}"></label><label><span>Posts / carruseles al mes</span><input name="target_posts" type="number" min="0" value="${b.target_posts ?? 10}"></label>
@@ -159,7 +187,7 @@ function vCreditos() {
   <p class="note">Referencias (cotizadas con Higgsfield): imagen 1k alta 1,25 · imagen 2k 2 · clip de 5 s: MAGI-2 1080p 12,5 · Seedance 480p 15 · Grok 720p 22,5 · Seedance 720p 35. Cotizar no gasta créditos.</p>`;
 }
 
-const VIEW = { flujo: vFlujo, brief: vBrief, calendario: vCalendario, lab: vLab, archivos: vArchivos, pedidos: vPedidos, creditos: vCreditos };
+const VIEW = { guia: vGuia, flujo: vFlujo, brief: vBrief, calendario: vCalendario, lab: vLab, archivos: vArchivos, pedidos: vPedidos, creditos: vCreditos };
 
 function draw() {
   const e = ctx.esc;
@@ -192,6 +220,8 @@ async function act(a) {
     const w = who(), b = brief(); if (!w || !b) return; const on = k === 'approve';
     await store.save('briefs', { ...b, ['approved_' + w]: on ? new Date().toISOString() : null, updated_at: new Date().toISOString(), updated_by: me }); await reload(); return ctx.toast(on ? 'Aprobación registrada' : 'Aprobación retirada');
   }
+  if (k === 'goto') { st.sub = arg; st.err = ''; return draw(); }
+  if (k === 'copy-brief') return ctx.copyText(packet('brief desde la propuesta', 'PEDIDO: Marca + Estratega. Te adjunto la propuesta del cliente (PDF). Entrega el brief en el formato de references/brief-desde-propuesta.md, con los marcadores === GIRO ===, === OBJETIVO ===, === PUBLICO ===, === VOZ ===, === OFERTA ===, === RESTRICCIONES ===, === KPIS ===, === METRICAS === y === CONTRATO ===. Usa solo lo que dice la propuesta; lo que falte, [CONFIRMAR]. No generes nada con Higgsfield.'), 'Pedido copiado: pégalo en Claude junto con la propuesta en PDF');
   if (k === 'pick') { const b = brief(); await store.save('briefs', { ...b, linea_elegida: arg, approved_dani: null, approved_juan: null, updated_at: new Date().toISOString(), updated_by: me }); await reload(); return ctx.toast(`Opción ${arg.toUpperCase()} elegida · las aprobaciones se reinician`); }
   if (k === 'copy-linea') return ctx.copyText(packet('línea gráfica (3 opciones)', 'PEDIDO: rol Marca + Visual. Entrega 3 opciones de línea gráfica (A, B y C) para este cliente, con los marcadores === OPCION A ===, === OPCION B === y === OPCION C ===. No produzcas piezas hasta que Daniel y Juan elijan una.'), 'Pedido copiado: pégalo en Claude con el plugin 33r Inc');
   if (k === 'copy-kpis') return ctx.copyText(packet('objetivos y KPIs', 'PEDIDO: Analista + Estratega. Propón el objetivo único y 3 a 5 KPIs con el formato «indicador | línea base | meta del mes | fuente», más la forma de medir cada uno (Meta Business Suite, UTM, WhatsApp, reservas, cupones). No inventes líneas base: si no hay dato, escribe «sin dato, medir el mes 1».'), 'Pedido copiado: pégalo en Claude con el plugin 33r Inc');
@@ -225,6 +255,16 @@ async function onSubmit(ev) {
       for (const [k] of FIELDS) nb[k] = s(k); for (const k of ['target_reels', 'target_posts', 'target_stories']) nb[k] = Math.max(0, parseInt(s(k), 10) || 0); nb.credits_month = Math.max(0, num(s('credits_month')));
       if (FIELDS.some(([k]) => (old[k] || '') !== nb[k]) && (old.giro || old.objetivo)) { nb.approved_dani = null; nb.approved_juan = null; }
       await store.save('briefs', nb); await reload(); return ctx.toast('Brief guardado');
+    }
+    if (id === 'inc-paste') {
+      const parts = s('t').split(/^[ \t]*={2,}\s*([A-ZÁÉÍÓÚÑa-záéíóúñ_ ]+?)\s*={2,}[ \t]*$/m), got = {}, MAP = { GIRO: 'giro', OBJETIVO: 'objetivo', PUBLICO: 'publico', VOZ: 'voz', OFERTA: 'oferta', RESTRICCIONES: 'restricciones', KPIS: 'kpis', KPI: 'kpis', METRICAS: 'metricas', CONTRATO: 'contrato' };
+      for (let i = 1; i < parts.length; i += 2) { const k = MAP[parts[i].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim()]; if (k) got[k] = parts[i + 1].trim(); }
+      const el = host.querySelector('#inc-err3');
+      if (!got.giro && !got.objetivo) { if (el) el.textContent = 'No encontré los marcadores === GIRO ===, === OBJETIVO ===, …'; return; }
+      const form = host.querySelector('#inc-brief'); let n = 0;
+      for (const k of ['giro', 'objetivo', 'publico', 'voz', 'oferta', 'restricciones', 'kpis', 'metricas']) if (got[k] && form.elements[k]) { form.elements[k].value = got[k]; n++; }
+      if (got.contrato) for (const [src, dst] of [[/reels?\D{0,12}(\d+)/i, 'target_reels'], [/posts?\D{0,12}(\d+)/i, 'target_posts'], [/historias?\D{0,12}(\d+)/i, 'target_stories'], [/cr[eé]ditos?\D{0,12}(\d+(?:[.,]\d+)?)/i, 'credits_month']]) { const mm = got.contrato.match(src); if (mm && form.elements[dst]) form.elements[dst].value = mm[1].replace(',', '.'); }
+      if (el) el.textContent = ''; ctx.toast(`${n} campos rellenados: revisa y toca «Guardar brief»`); form.scrollIntoView({ behavior: 'smooth', block: 'start' }); return;
     }
     if (id === 'inc-linea') {
       const txt = s('t'), parts = txt.split(/={2,}\s*OPCI[ÓO]N\s*([ABC])\s*={2,}/i); const got = {};
